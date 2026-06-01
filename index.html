@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>가계부 💸</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 28px 16px 60px;
+      background: linear-gradient(145deg, #6c47ff 0%, #a855f7 40%, #ec4899 100%);
+      background-attachment: fixed;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.7rem;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: -0.5px;
+      margin-bottom: 22px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.2);
+    }
+
+    .container {
+      max-width: 460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ── 유리 카드 공통 ── */
+    .glass {
+      background: rgba(255,255,255,0.18);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    }
+
+    .white-card {
+      background: #fff;
+      border-radius: 24px;
+      box-shadow: 0 4px 24px rgba(108,71,255,0.1);
+    }
+
+    /* ── 월 선택 ── */
+    .month-filter {
+      display: flex; align-items: center; gap: 8px; justify-content: center;
+    }
+    .month-filter button {
+      background: rgba(255,255,255,0.25); border: none;
+      width: 32px; height: 32px; border-radius: 50%;
+      font-size: 1rem; cursor: pointer; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s;
+    }
+    .month-filter button:hover { background: rgba(255,255,255,0.4); }
+    .month-filter span {
+      font-weight: 700; font-size: 1.05rem; color: #fff;
+      min-width: 100px; text-align: center;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.2);
+    }
+
+    /* ── 잔액 카드 ── */
+    .balance-card {
+      padding: 28px 24px 22px;
+      text-align: center;
+    }
+    .balance-card .label {
+      font-size: 0.8rem; font-weight: 500;
+      color: rgba(255,255,255,0.8); letter-spacing: 0.5px; margin-bottom: 6px;
+    }
+    .balance-card .amount {
+      font-size: 2.4rem; font-weight: 900; color: #fff;
+      text-shadow: 0 2px 16px rgba(0,0,0,0.15); letter-spacing: -1px;
+    }
+    .summary {
+      display: flex; gap: 10px; margin-top: 18px;
+    }
+    .summary-item {
+      flex: 1; background: rgba(255,255,255,0.18);
+      border-radius: 14px; padding: 10px 8px; text-align: center;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .summary-item .s-label { font-size: 0.72rem; color: rgba(255,255,255,0.75); }
+    .summary-item .s-amount { font-size: 1rem; font-weight: 700; color: #fff; margin-top: 3px; }
+
+    /* ── 삼남매 현황 ── */
+    .member-summary-card { padding: 18px 16px; }
+    .section-title {
+      font-size: 0.78rem; font-weight: 700; color: rgba(255,255,255,0.7);
+      letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 12px;
+    }
+    .member-summary-row { display: flex; gap: 10px; }
+    .member-summary-item {
+      flex: 1; border-radius: 18px; padding: 14px 8px 12px;
+      text-align: center; cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s;
+      border: 2px solid transparent;
+    }
+    .member-summary-item:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+    .member-summary-item.active-filter { border-color: currentColor; }
+    .member-emoji { font-size: 1.8rem; line-height: 1; }
+    .member-name-wrap {
+      display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 5px;
+    }
+    .member-name {
+      font-size: 0.82rem; font-weight: 700; cursor: text;
+      border-bottom: 1px dashed transparent; transition: border 0.2s;
+    }
+    .member-name:hover { border-bottom-color: currentColor; }
+    .member-edit-icon { font-size: 0.6rem; opacity: 0.45; }
+    .member-expense { font-size: 0.95rem; font-weight: 900; margin-top: 6px; }
+    .member-income-small { font-size: 0.68rem; margin-top: 2px; opacity: 0.65; }
+
+    /* ── 폼 카드 ── */
+    .form-card { padding: 20px; display: flex; flex-direction: column; gap: 11px; }
+
+    .toggle-group { display: flex; gap: 0; background: #f3f0ff; border-radius: 14px; padding: 4px; }
+    .toggle-btn {
+      flex: 1; padding: 9px; border: none; border-radius: 10px;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer;
+      background: transparent; color: #9e8fcc; transition: all 0.2s;
+    }
+    .toggle-btn.active-income {
+      background: linear-gradient(135deg,#6c47ff,#a855f7);
+      color: #fff; box-shadow: 0 4px 12px rgba(108,71,255,0.35);
+    }
+    .toggle-btn.active-expense {
+      background: linear-gradient(135deg,#f43f5e,#fb923c);
+      color: #fff; box-shadow: 0 4px 12px rgba(244,63,94,0.35);
+    }
+
+    /* 멤버 버튼 */
+    .member-btn-group { display: flex; gap: 8px; }
+    .member-btn {
+      flex: 1; padding: 8px 4px; border: 2px solid #e8e0ff;
+      border-radius: 12px; background: #faf8ff; font-size: 0.82rem;
+      font-weight: 600; cursor: pointer; transition: all 0.18s; color: #555;
+    }
+
+    .form-card input, .form-card select {
+      flex: 1; padding: 11px 14px;
+      border: 2px solid #ede8ff; border-radius: 12px;
+      font-size: 0.95rem; font-family: inherit; outline: none;
+      transition: border 0.2s; background: #faf8ff; color: #333;
+    }
+    .form-card input:focus, .form-card select:focus {
+      border-color: #a855f7; background: #fff;
+    }
+    .form-row { display: flex; gap: 8px; }
+
+    .warn-banner {
+      display: none; background: linear-gradient(135deg,#fff7ed,#fef9c3);
+      border: 2px solid #fbbf24; color: #92400e;
+      border-radius: 12px; padding: 9px 14px;
+      font-size: 0.82rem; font-weight: 600; text-align: center;
+      animation: shake 0.3s ease;
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%      { transform: translateX(-4px); }
+      75%      { transform: translateX(4px); }
+    }
+
+    .add-btn {
+      padding: 12px; border: none; border-radius: 14px;
+      font-size: 0.95rem; font-weight: 800; font-family: inherit;
+      cursor: pointer; transition: all 0.2s; letter-spacing: 0.3px;
+      background: linear-gradient(135deg,#6c47ff 0%,#a855f7 100%);
+      color: #fff; box-shadow: 0 4px 16px rgba(108,71,255,0.4);
+    }
+    .add-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,71,255,0.5); }
+    .add-btn:active { transform: translateY(0); }
+
+    /* ── 목록 ── */
+    .list-card { padding: 20px; }
+    .list-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .list-header h2 { font-size: 0.95rem; font-weight: 800; color: #3d2a7a; }
+
+    .member-filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .mf-tab {
+      padding: 4px 11px; border-radius: 20px;
+      border: 2px solid #ede8ff; background: #faf8ff;
+      font-size: 0.75rem; font-weight: 600; cursor: pointer;
+      transition: all 0.18s; color: #777; font-family: inherit;
+    }
+    .mf-tab.active { color: #fff; border-color: transparent; }
+
+    .tx-item {
+      display: flex; align-items: center; gap: 11px;
+      padding: 11px 4px; border-bottom: 1px solid #f3f0ff;
+      transition: background 0.15s; border-radius: 12px;
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-item:hover { background: #faf8ff; }
+
+    .tx-icon {
+      width: 40px; height: 40px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; flex-shrink: 0;
+    }
+    .tx-icon.income { background: #f0fdf4; }
+    .tx-icon.expense { background: #fff1f2; }
+
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-desc {
+      font-size: 0.9rem; font-weight: 700; color: #1e1240;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tx-badges { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; align-items: center; }
+
+    .tx-amount { font-weight: 900; font-size: 0.95rem; flex-shrink: 0; }
+    .tx-amount.income { color: #7c3aed; }
+    .tx-amount.expense { color: #f43f5e; }
+
+    .tx-del {
+      background: none; border: none; color: #d4c8ff;
+      cursor: pointer; font-size: 0.85rem; padding: 4px 6px;
+      border-radius: 8px; transition: all 0.15s;
+    }
+    .tx-del:hover { color: #f43f5e; background: #fff1f2; }
+
+    .empty {
+      text-align: center; padding: 30px 0;
+      font-size: 0.9rem; color: #bbb; font-weight: 500;
+    }
+
+    /* 뱃지 공통 */
+    .badge {
+      display: inline-flex; align-items: center;
+      font-size: 0.68rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 20px;
+      white-space: nowrap;
+    }
+    .warn-badge {
+      background: linear-gradient(135deg,#fef3c7,#fde68a);
+      color: #92400e; font-size: 0.68rem; font-weight: 800;
+      padding: 2px 8px; border-radius: 20px;
+    }
+
+    .tx-item.big-expense .tx-desc { color: #be123c; }
+    .tx-item.big-expense {
+      background: linear-gradient(135deg,rgba(254,205,211,0.3),rgba(253,230,138,0.2));
+      border: 1.5px solid #fca5a5; padding-left: 10px;
+    }
+
+    /* 이름 편집 */
+    .name-edit-input {
+      width: 56px; font-size: 0.82rem; font-weight: 700; text-align: center;
+      border: none; border-bottom: 2px solid; background: transparent;
+      outline: none; padding: 0; font-family: inherit;
+    }
+
+    .date-text { font-size: 0.68rem; color: #bbb; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💸 가계부</h1>
+
+    <!-- 월 선택 -->
+    <div class="month-filter">
+      <button onclick="changeMonth(-1)">&#8249;</button>
+      <span id="monthLabel"></span>
+      <button onclick="changeMonth(1)">&#8250;</button>
+    </div>
+
+    <!-- 잔액 카드 -->
+    <div class="glass balance-card">
+      <div class="label">이번 달 잔액</div>
+      <div class="amount" id="balance">₩0</div>
+      <div class="summary">
+        <div class="summary-item">
+          <div class="s-label">💚 수입</div>
+          <div class="s-amount" id="totalIncome">₩0</div>
+        </div>
+        <div class="summary-item">
+          <div class="s-label">🔴 지출</div>
+          <div class="s-amount" id="totalExpense">₩0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 삼남매 현황 -->
+    <div class="glass member-summary-card">
+      <div class="section-title">✨ 삼남매 이번 달 지출</div>
+      <div class="member-summary-row" id="memberSummaryRow"></div>
+    </div>
+
+    <!-- 입력 폼 -->
+    <div class="white-card form-card">
+      <div class="toggle-group">
+        <button class="toggle-btn active-income" id="btnIncome" onclick="setType('income')">💚 수입</button>
+        <button class="toggle-btn" id="btnExpense" onclick="setType('expense')">🔴 지출</button>
+      </div>
+      <div class="member-btn-group" id="memberBtnGroup"></div>
+      <input type="text" id="desc" placeholder="항목 (예: 점심, 월급)" maxlength="30">
+      <div class="form-row">
+        <input type="number" id="amount" placeholder="금액 (원)" min="0" style="flex:2" oninput="checkWarn()">
+        <select id="category" style="flex:1"></select>
+      </div>
+      <div id="bigWarn" class="warn-banner">⚠️ 100만원 이상! 대규모 지출입니다.</div>
+      <div id="errMsg" style="color:#f43f5e;font-size:0.82rem;display:none;text-align:center;font-weight:600"></div>
+      <button class="add-btn" onclick="addEntry()">+ 추가하기</button>
+    </div>
+
+    <!-- 거래 목록 -->
+    <div class="white-card list-card">
+      <div class="list-header">
+        <h2>📋 거래 내역</h2>
+        <div class="member-filter-tabs" id="memberFilterTabs"></div>
+      </div>
+      <div id="txList"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ── 카테고리 ── */
+    const CATS = {
+      income: [
+        { name:'급여',     icon:'💰', bg:'#ede9fe', color:'#6d28d9' },
+        { name:'부업',     icon:'💼', bg:'#f3e8ff', color:'#9333ea' },
+        { name:'투자',     icon:'📈', bg:'#dcfce7', color:'#16a34a' },
+        { name:'용돈',     icon:'🎁', bg:'#fce7f3', color:'#db2777' },
+        { name:'상여금',   icon:'🎉', bg:'#ffedd5', color:'#ea580c' },
+        { name:'환급',     icon:'💸', bg:'#e0f2fe', color:'#0284c7' },
+        { name:'프리랜서', icon:'💻', bg:'#e0e7ff', color:'#4338ca' },
+        { name:'기타수입', icon:'📌', bg:'#f1f5f9', color:'#64748b' },
+      ],
+      expense: [
+        { name:'식비',    icon:'🍚', bg:'#fff7ed', color:'#ea580c' },
+        { name:'외식',    icon:'🍽️', bg:'#fef2f2', color:'#dc2626' },
+        { name:'카페',    icon:'☕', bg:'#fdf4ff', color:'#a21caf' },
+        { name:'배달',    icon:'🛵', bg:'#fffbeb', color:'#d97706' },
+        { name:'술/모임', icon:'🍻', bg:'#fdf2f8', color:'#be185d' },
+        { name:'교통',    icon:'🚇', bg:'#eff6ff', color:'#1d4ed8' },
+        { name:'주유',    icon:'⛽', bg:'#eef2ff', color:'#4338ca' },
+        { name:'주차',    icon:'🅿️', bg:'#f0f9ff', color:'#0369a1' },
+        { name:'쇼핑',    icon:'🛍️', bg:'#fdf2f8', color:'#be185d' },
+        { name:'마트',    icon:'🛒', bg:'#f5f3ff', color:'#7c3aed' },
+        { name:'의료',    icon:'🏥', bg:'#fef2f2', color:'#b91c1c' },
+        { name:'약국',    icon:'💊', bg:'#fce7f3', color:'#be185d' },
+        { name:'문화',    icon:'🎬', bg:'#f5f3ff', color:'#6d28d9' },
+        { name:'게임',    icon:'🎮', bg:'#eef2ff', color:'#3730a3' },
+        { name:'주거',    icon:'🏠', bg:'#fafaf9', color:'#57534e' },
+        { name:'공과금',  icon:'💡', bg:'#fefce8', color:'#a16207' },
+        { name:'구독',    icon:'📺', bg:'#f0fdfa', color:'#0f766e' },
+        { name:'통신',    icon:'📱', bg:'#f0f9ff', color:'#0284c7' },
+        { name:'교육',    icon:'📚', bg:'#f0fdf4', color:'#15803d' },
+        { name:'미용',    icon:'💄', bg:'#fce7f3', color:'#be185d' },
+        { name:'운동',    icon:'🏋️', bg:'#f0fdf4', color:'#16a34a' },
+        { name:'여행',    icon:'✈️', bg:'#eff6ff', color:'#1d4ed8' },
+        { name:'경조사',  icon:'💐', bg:'#fdf2f8', color:'#9d174d' },
+        { name:'반려동물',icon:'🐾', bg:'#f0fdf4', color:'#15803d' },
+        { name:'기타',    icon:'📌', bg:'#f8fafc', color:'#64748b' },
+      ]
+    };
+
+    function catInfo(name) {
+      return [...CATS.income, ...CATS.expense].find(c => c.name === name)
+          || { icon:'📌', bg:'#f8fafc', color:'#64748b' };
+    }
+
+    /* ── 멤버 ── */
+    const DEFAULT_MEMBERS = [
+      { id:0, name:'첫째', emoji:'👦', color:'#6c47ff', bg:'#ede9fe', activeBg:'linear-gradient(135deg,#6c47ff,#a855f7)' },
+      { id:1, name:'둘째', emoji:'👧', color:'#e8517a', bg:'#fce7f3', activeBg:'linear-gradient(135deg,#f43f5e,#fb923c)' },
+      { id:2, name:'셋째', emoji:'🧒', color:'#059669', bg:'#dcfce7', activeBg:'linear-gradient(135deg,#10b981,#34d399)' },
+    ];
+    let members = DEFAULT_MEMBERS.map(m => ({...m}));
+    try {
+      const s = JSON.parse(localStorage.getItem('kgb_members') || 'null');
+      if (s && s.length === 3) members = s.map((m,i) => ({...DEFAULT_MEMBERS[i], ...m}));
+    } catch(e) {}
+
+    /* ── 상태 ── */
+    let currentType   = 'income';
+    let currentMember = 0;
+    let memberFilter  = null;
+    let viewYear, viewMonth;
+    let entries = [];
+    try { entries = JSON.parse(localStorage.getItem('kgb_entries') || '[]'); } catch(e) {}
+
+    /* ── 초기화 ── */
+    function init() {
+      const now = new Date();
+      viewYear  = now.getFullYear();
+      viewMonth = now.getMonth();
+      updateCategorySelect('income');
+      renderMemberBtns();
+      renderMemberFilterTabs();
+      render();
+    }
+
+    /* ── 카테고리 ── */
+    function updateCategorySelect(type) {
+      document.getElementById('category').innerHTML =
+        CATS[type].map(c => `<option value="${c.name}">${c.icon} ${c.name}</option>`).join('');
+    }
+
+    /* ── 타입 ── */
+    function setType(t) {
+      currentType = t;
+      document.getElementById('btnIncome').className  = 'toggle-btn' + (t==='income'  ? ' active-income'  : '');
+      document.getElementById('btnExpense').className = 'toggle-btn' + (t==='expense' ? ' active-expense' : '');
+      updateCategorySelect(t);
+      checkWarn();
+    }
+
+    /* ── 경고 ── */
+    function checkWarn() {
+      const v = parseInt(document.getElementById('amount').value, 10);
+      document.getElementById('bigWarn').style.display =
+        (currentType === 'expense' && v >= 1000000) ? 'block' : 'none';
+    }
+
+    /* ── 월 이동 ── */
+    function changeMonth(d) {
+      viewMonth += d;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      if (viewMonth < 0)  { viewMonth = 11; viewYear--; }
+      render();
+    }
+
+    /* ── 멤버 버튼 ── */
+    function renderMemberBtns() {
+      document.getElementById('memberBtnGroup').innerHTML = members.map(m => {
+        const on = currentMember === m.id;
+        return `<button class="member-btn" id="mbtn${m.id}" onclick="setMember(${m.id})"
+          style="border-color:${on ? m.color : '#e8e0ff'};
+                 background:${on ? m.bg : '#faf8ff'};
+                 color:${on ? m.color : '#999'}">
+          ${m.emoji} ${m.name}
+        </button>`;
+      }).join('');
+    }
+
+    function setMember(id) { currentMember = id; renderMemberBtns(); }
+
+    /* ── 멤버 필터 탭 ── */
+    function renderMemberFilterTabs() {
+      const tabs = [
+        { id:null, label:'전체', color:'#6c47ff', bg:'#ede9fe' },
+        ...members.map(m => ({ id:m.id, label:`${m.emoji} ${m.name}`, color:m.color, bg:m.bg }))
+      ];
+      document.getElementById('memberFilterTabs').innerHTML = tabs.map(t => {
+        const on = memberFilter === t.id;
+        return `<button class="mf-tab${on?' active':''}" onclick="setMemberFilter(${t.id===null?'null':t.id})"
+          style="${on ? `background:${t.bg};color:${t.color};border-color:${t.color}` : ''}">
+          ${t.label}
+        </button>`;
+      }).join('');
+    }
+
+    function setMemberFilter(id) {
+      memberFilter = (id === 'null' || id === null) ? null : Number(id);
+      renderMemberFilterTabs();
+      render();
+    }
+
+    /* ── 삼남매 현황 ── */
+    function renderMemberSummary(me) {
+      document.getElementById('memberSummaryRow').innerHTML = members.map(m => {
+        const rows  = me.filter(e => e.member === m.id);
+        const exp   = rows.filter(e => e.type==='expense').reduce((s,e)=>s+e.amount,0);
+        const inc   = rows.filter(e => e.type==='income').reduce((s,e)=>s+e.amount,0);
+        const on    = memberFilter === m.id;
+        return `
+          <div class="member-summary-item" onclick="setMemberFilter(${m.id})"
+            style="background:${m.bg};color:${m.color};${on?`border-color:${m.color}`:''}">
+            <div class="member-emoji">${m.emoji}</div>
+            <div class="member-name-wrap">
+              <span class="member-name" style="color:${m.color}" ondblclick="editMemberName(event,${m.id})">${m.name}</span>
+              <span class="member-edit-icon">✏️</span>
+            </div>
+            <div class="member-expense">${fmt(exp)}</div>
+            <div class="member-income-small">수입 ${fmt(inc)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    /* ── 이름 편집 ── */
+    function editMemberName(e, id) {
+      e.stopPropagation();
+      const span = e.target;
+      const m = members[id];
+      const inp = document.createElement('input');
+      inp.className = 'name-edit-input';
+      inp.value = m.name;
+      inp.style.color = m.color;
+      inp.style.borderBottomColor = m.color;
+      span.replaceWith(inp);
+      inp.focus(); inp.select();
+      const commit = () => {
+        members[id].name = inp.value.trim() || m.name;
+        saveMembers(); renderMemberBtns(); renderMemberFilterTabs(); render();
+      };
+      inp.addEventListener('blur', commit);
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') inp.blur(); });
+    }
+
+    /* ── 추가 ── */
+    function showErr(msg) {
+      const el = document.getElementById('errMsg');
+      el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+    }
+
+    function addEntry() {
+      const desc     = document.getElementById('desc').value.trim();
+      const amount   = parseInt(document.getElementById('amount').value, 10);
+      const category = document.getElementById('category').value;
+      if (!desc)            { showErr('항목명을 입력해주세요 🥺'); return; }
+      if (!amount||amount<=0){ showErr('금액을 올바르게 입력해주세요 💸'); return; }
+      showErr('');
+      const now = new Date();
+      entries.push({ id:Date.now(), type:currentType, member:currentMember,
+        desc, amount, category,
+        date:now.toISOString(), year:now.getFullYear(), month:now.getMonth() });
+      save();
+      document.getElementById('desc').value = '';
+      document.getElementById('amount').value = '';
+      checkWarn();
+      render();
+    }
+
+    function deleteEntry(id) { entries = entries.filter(e=>e.id!==id); save(); render(); }
+
+    /* ── 저장 ── */
+    function save()        { try { localStorage.setItem('kgb_entries', JSON.stringify(entries)); } catch(e){} }
+    function saveMembers() { try { localStorage.setItem('kgb_members', JSON.stringify(members)); } catch(e){} }
+
+    function fmt(n) { return '₩' + n.toLocaleString('ko-KR'); }
+
+    /* ── 렌더 ── */
+    function render() {
+      document.getElementById('monthLabel').textContent = `${viewYear}년 ${viewMonth+1}월`;
+
+      const me = entries.filter(e => e.year===viewYear && e.month===viewMonth);
+      const inc = me.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
+      const exp = me.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
+      document.getElementById('totalIncome').textContent  = fmt(inc);
+      document.getElementById('totalExpense').textContent = fmt(exp);
+      document.getElementById('balance').textContent      = fmt(inc - exp);
+
+      renderMemberSummary(me);
+
+      const filtered = (memberFilter===null ? me : me.filter(e=>e.member===memberFilter))
+        .sort((a,b) => b.date.localeCompare(a.date));
+
+      const list = document.getElementById('txList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="empty">✨ 거래 내역이 없어요</div>'; return;
+      }
+
+      list.innerHTML = filtered.map(e => {
+        const d = new Date(e.date);
+        const dateStr = `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        const cat   = catInfo(e.category);
+        const mem   = members[e.member] || members[0];
+        const isBig = e.type==='expense' && e.amount>=1000000;
+        return `
+          <div class="tx-item${isBig?' big-expense':''}">
+            <div class="tx-icon ${e.type}" style="background:${cat.bg}">${isBig?'⚠️':cat.icon}</div>
+            <div class="tx-info">
+              <div class="tx-desc">${e.desc}</div>
+              <div class="tx-badges">
+                <span class="badge" style="background:${mem.bg};color:${mem.color}">${mem.emoji} ${mem.name}</span>
+                <span class="badge" style="background:${cat.bg};color:${cat.color}">${e.category}</span>
+                ${isBig ? '<span class="warn-badge">⚠️ 대규모</span>' : ''}
+                <span class="date-text">${dateStr}</span>
+              </div>
+            </div>
+            <div class="tx-amount ${e.type}">${e.type==='income'?'+':'-'}${fmt(e.amount)}</div>
+            <button class="tx-del" onclick="deleteEntry(${e.id})" title="삭제">✕</button>
+          </div>`;
+      }).join('');
+    }
+
+    init();
+  </script>
+</body>
+</html>
